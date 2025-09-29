@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>Задачи по салонам</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: #f8f9fa;
+      padding-bottom: 70px;
+      max-width: 100%;
+    }
+
+    /* Страницы */
+    .page {
+      display: none;
+      padding: 16px;
+    }
+    .page.active {
+      display: block;
+    }
+
+    h2 {
+      margin: 16px 0;
+      color: #333;
+      text-align: center;
+    }
+
+    .search-box {
+      margin: 12px 0;
+    }
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 16px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+    }
+
+    /* Сетка задач */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .task-card {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      position: relative;
+      min-height: 160px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .task-actions {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      justify-content: space-between;
+      z-index: 10;
+    }
+    .task-action-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0,0,0,0.6);
+      color: white;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .task-action-btn.delete { background: rgba(220, 53, 69, 0.8); }
+    .task-action-btn.edit { background: rgba(255, 193, 7, 0.8); }
+
+    .task-card h3 {
+      font-size: 16px;
+      margin-bottom: 6px;
+      word-break: break-word;
+    }
+    .progress {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 4px;
+    }
+    .task-date {
+      font-size: 12px;
+      color: #888;
+    }
+
+    /* Детали задачи */
+    .shop-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #eee;
+    }
+    .shop-item:last-child {
+      border-bottom: none;
+    }
+    .checkbox {
+      width: 20px;
+      height: 20px;
+    }
+    input[type="number"] {
+      width: 80px;
+      text-align: right;
+    }
+
+    /* Архив */
+    .archive-card {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .archive-actions {
+      margin-top: 12px;
+      display: flex;
+      gap: 10px;
+    }
+    .archive-actions button {
+      flex: 1;
+      padding: 8px;
+      border: none;
+      border-radius: 6px;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-restore { background: #17a2b8; }
+    .btn-delete { background: #dc3545; }
+
+    /* Салоны */
+    .shop-list-item {
+      background: white;
+      padding: 12px;
+      margin: 8px 0;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Нижняя панель */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      height: 60px;
+      background: white;
+      border-top: 1px solid #eee;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+      z-index: 1000;
+    }
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 33.33%;
+      height: 100%;
+      color: #666;
+      text-decoration: none;
+      font-size: 12px;
+    }
+    .nav-btn.active {
+      color: #28a745;
+      font-weight: bold;
+    }
+
+    /* Плавающая кнопка */
+    .fab {
+      position: fixed;
+      bottom: 80px;
+      right: 20px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #28a745;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      z-index: 900;
+      cursor: pointer;
+    }
+    .fab.hidden {
+      display: none !important;
+    }
+
+    /* Модальные окна */
+    .modal {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+    }
+    .modal-content {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 400px;
+    }
+    .modal-buttons {
+      margin-top: 16px;
+      display: flex;
+      gap: 10px;
+    }
+    .modal-buttons button {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-save { background: #28a745; color: white; }
+    .btn-cancel { background: #6c757d; color: white; }
+    .task-type {
+      margin: 12px 0;
+    }
+    .task-type label {
+      display: block;
+      margin: 8px 0;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Главная: задачи -->
+<div id="page-tasks" class="page active">
+  <h2>Задачи</h2>
+  <div class="search-box">
+    <input type="text" id="search-tasks" placeholder="Поиск по задаче..." />
+  </div>
+  <div id="task-grid" class="grid"></div>
+</div>
+
+<!-- Архив -->
+<div id="page-archive" class="page">
+  <h2>Архив</h2>
+  <div id="archive-list"></div>
+</div>
+
+<!-- Салоны -->
+<div id="page-shops" class="page">
+  <h2>Салоны</h2>
+  <button style="width:100%; padding:12px; background:#28a745; color:white; border:none; border-radius:8px; margin-bottom:16px;"
+          onclick="showShopModal('', 'add')">
+    + Добавить салон
+  </button>
+  <div id="shop-list-container"></div>
+</div>
+
+<!-- Детали задачи -->
+<div id="page-task-detail" class="page">
+  <button style="margin-bottom:16px; padding:8px 16px; background:#6c757d; color:white; border:none; border-radius:6px;"
+          onclick="showPage('tasks')">
+    ← Назад
+  </button>
+  <h2 id="detail-title"></h2>
+  <div class="search-box">
+    <input type="text" id="search-shops" placeholder="Поиск по салону..." oninput="renderTaskDetail()" />
+  </div>
+  <div id="detail-shop-list"></div>
+</div>
+
+<!-- Нижняя панель -->
+<div class="bottom-nav">
+  <a href="#" class="nav-btn active" onclick="showPage('tasks')">
+    <div>📝</div>
+    <div>Задачи</div>
+  </a>
+  <a href="#" class="nav-btn" onclick="showPage('archive')">
+    <div>🗃️</div>
+    <div>Архив</div>
+  </a>
+  <a href="#" class="nav-btn" onclick="showPage('shops')">
+    <div>🏪</div>
+    <div>Салоны</div>
+  </a>
+</div>
+
+<!-- Плавающая кнопка -->
+<div class="fab" id="fab" onclick="showTaskModal()">+</div>
+
+<!-- Модальные окна -->
+<div id="task-modal" class="modal">
+  <div class="modal-content">
+    <h3 id="task-modal-title">Новая задача</h3>
+    <input type="text" id="task-input" placeholder="Название задачи" />
+    
+    <div class="task-type">
+      <label><input type="radio" name="task-type" value="binary" checked /> Галочка (выполнено/нет)</label>
+      <label><input type="radio" name="task-type" value="numeric" /> Числовая (например, продать N штук)</label>
+    </div>
+    
+    <div id="numeric-fields" style="display:none;">
+      <input type="number" id="task-target" placeholder="Цель (штук)" min="1" />
+    </div>
+    
+    <div class="modal-buttons">
+      <button class="btn-cancel" onclick="hideModal('task-modal')">Отмена</button>
+      <button class="btn-save" onclick="saveTask()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div id="shop-modal" class="modal">
+  <div class="modal-content">
+    <h3 id="shop-modal-title">Новый салон</h3>
+    <input type="text" id="shop-input" placeholder="Название салона" />
+    <div class="modal-buttons">
+      <button class="btn-cancel" onclick="hideModal('shop-modal')">Отмена</button>
+      <button class="btn-save" onclick="saveShop()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // === Вспомогательные функции для даты ===
+  function formatDate(dateString) {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('ru-RU', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    });
+  }
+
+  function formatDateTime(dateString) {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return date.toLocaleString('ru-RU', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  // === Данные ===
+  let state = JSON.parse(localStorage.getItem('appState')) || {
+    shops: [
+      "Салон 1", "Салон 2", "Салон 3", "Салон 4", "Салон 5",
+      "Салон 6", "Салон 7", "Салон 8", "Салон 9", "Салон 10",
+      "Салон 11", "Салон 12", "Салон 13", "Салон 14", "Салон 15"
+    ],
+    tasks: [
+      { 
+        id: 1, 
+        title: "Продать симки Йота", 
+        type: "binary", 
+        createdAt: new Date().toISOString(),
+        completedAt: null,
+        shops: {} 
+      }
+    ],
+    archivedTasks: [],
+    nextTaskId: 2
+  };
+
+  // Инициализация shops в задачах
+  state.tasks.forEach(task => {
+    if (!task.shops || Object.keys(task.shops).length === 0) {
+      task.shops = {};
+      state.shops.forEach(shop => {
+        task.shops[shop] = task.type === "numeric" ? 0 : false;
+      });
+    }
+  });
+
+  function saveState() {
+    localStorage.setItem('appState', JSON.stringify(state));
+  }
+
+  // === Навигация ===
+  function showPage(page) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+    
+    const fab = document.getElementById('fab');
+    fab.classList.add('hidden'); // по умолчанию скрыта
+
+    if (page === 'task-detail') {
+      document.getElementById('page-task-detail').classList.add('active');
+      return;
+    }
+
+    document.getElementById(`page-${page}`).classList.add('active');
+    
+    if (page === 'tasks') {
+      document.querySelector('.nav-btn:nth-child(1)').classList.add('active');
+      fab.classList.remove('hidden');
+      renderTasks();
+    } else if (page === 'archive') {
+      document.querySelector('.nav-btn:nth-child(2)').classList.add('active');
+      renderArchive();
+    } else if (page === 'shops') {
+      document.querySelector('.nav-btn:nth-child(3)').classList.add('active');
+      renderShops();
+    }
+  }
+
+  // === Задачи ===
+  function renderTasks() {
+    const searchTerm = document.getElementById('search-tasks').value.toLowerCase();
+    const filtered = state.tasks.filter(t => t.title.toLowerCase().includes(searchTerm));
+    
+    const grid = document.getElementById('task-grid');
+    grid.innerHTML = filtered.length 
+      ? filtered.map(task => {
+          let progressText = '';
+          if (task.type === 'binary') {
+            const total = Object.keys(task.shops).length;
+            const done = Object.values(task.shops).filter(v => v).length;
+            const percent = total ? Math.round((done / total) * 100) : 0;
+            progressText = `${done}/${total} (${percent}%)`;
+          } else {
+            const total = task.target || 0;
+            const done = Object.values(task.shops).reduce((sum, val) => sum + (val || 0), 0);
+            const percent = total ? Math.min(100, Math.round((done / total) * 100)) : 0;
+            progressText = `${done}/${total} (${percent}%)`;
+          }
+          
+          return `
+            <div class="task-card" onclick="openTaskDetail(${task.id})">
+              <div class="task-actions">
+                <button class="task-action-btn delete" onclick="event.stopPropagation(); deleteTask(${task.id})">🗑️</button>
+                <button class="task-action-btn edit" onclick="event.stopPropagation(); editTask(${task.id})">✏️</button>
+              </div>
+              <h3>${task.title}</h3>
+              <div class="progress">${progressText}</div>
+              <div class="task-date">Создано: ${formatDate(task.createdAt)}</div>
+            </div>
+          `;
+        }).join('')
+      : '<p style="grid-column:1/-1; text-align:center; color:#666;">Задачи не найдены</p>';
+  }
+
+  function openTaskDetail(taskId) {
+    window.currentTaskId = taskId;
+    const task = state.tasks.find(t => t.id === taskId);
+    if (!task) return;
+    
+    document.getElementById('detail-title').textContent = task.title;
+    showPage('task-detail');
+    renderTaskDetail();
+  }
+
+  function renderTaskDetail() {
+    const task = state.tasks.find(t => t.id === window.currentTaskId);
+    if (!task) return;
+    
+    const searchTerm = document.getElementById('search-shops').value.toLowerCase();
+    const shopEntries = Object.entries(task.shops)
+      .filter(([shop]) => shop.toLowerCase().includes(searchTerm));
+    
+    const list = document.getElementById('detail-shop-list');
+    if (task.type === 'binary') {
+      list.innerHTML = shopEntries.map(([shop, completed]) => `
+        <div class="shop-item">
+          <span>${shop}</span>
+          <input type="checkbox" class="checkbox" ${completed ? 'checked' : ''}
+                 onchange="toggleShopBinary(${window.currentTaskId}, '${shop.replace(/'/g, "\\'")}')">
+        </div>
+      `).join('');
+    } else {
+      list.innerHTML = shopEntries.map(([shop, value]) => `
+        <div class="shop-item">
+          <span>${shop}</span>
+          <input type="number" min="0" value="${value || 0}"
+                 oninput="updateShopNumeric(${window.currentTaskId}, '${shop.replace(/'/g, "\\'")}', this.value)">
+        </div>
+      `).join('');
+    }
+  }
+
+  function toggleShopBinary(taskId, shopName) {
+    const task = state.tasks.find(t => t.id === taskId);
+    if (task && task.shops.hasOwnProperty(shopName)) {
+      task.shops[shopName] = !task.shops[shopName];
+      checkAndArchiveTask(task);
+      saveState();
+      renderTasks();
+      renderTaskDetail();
+    }
+  }
+
+  function updateShopNumeric(taskId, shopName, value) {
+    const task = state.tasks.find(t => t.id === taskId);
+    if (task && task.shops.hasOwnProperty(shopName)) {
+      const num = parseInt(value) || 0;
+      task.shops[shopName] = num < 0 ? 0 : num;
+      checkAndArchiveTask(task);
+      saveState();
+      renderTasks();
+      renderTaskDetail();
+    }
+  }
+
+  function checkAndArchiveTask(task) {
+    let isComplete = false;
+    if (task.type === 'binary') {
+      const total = Object.keys(task.shops).length;
+      const done = Object.values(task.shops).filter(v => v).length;
+      isComplete = total > 0 && done === total;
+    } else {
+      const total = task.target || 0;
+      const done = Object.values(task.shops).reduce((sum, val) => sum + (val || 0), 0);
+      isComplete = total > 0 && done >= total;
+    }
+
+    if (isComplete && !task.completedAt) {
+      task.completedAt = new Date().toISOString();
+      // Переместить в архив
+      const index = state.tasks.findIndex(t => t.id === task.id);
+      if (index !== -1) {
+        const completedTask = state.tasks.splice(index, 1)[0];
+        state.archivedTasks.push(completedTask);
+      }
+    }
+  }
+
+  function showTaskModal(taskId = null) {
+    const modal = document.getElementById('task-modal');
+    const typeRadios = modal.querySelectorAll('input[name="task-type"]');
+    const numericFields = document.getElementById('numeric-fields');
+    const targetInput = document.getElementById('task-target');
+
+    if (taskId !== null) {
+      const task = state.tasks.find(t => t.id === taskId);
+      document.getElementById('task-input').value = task.title;
+      typeRadios.forEach(r => r.checked = r.value === task.type);
+      if (task.type === 'numeric') {
+        numericFields.style.display = 'block';
+        targetInput.value = task.target || '';
+      } else {
+        numericFields.style.display = 'none';
+      }
+      window.editingTaskId = taskId;
+      document.getElementById('task-modal-title').textContent = 'Редактировать задачу';
+    } else {
+      document.getElementById('task-input').value = '';
+      typeRadios[0].checked = true;
+      numericFields.style.display = 'none';
+      targetInput.value = '';
+      window.editingTaskId = null;
+      document.getElementById('task-modal-title').textContent = 'Новая задача';
+    }
+
+    // Показать/скрыть числовые поля
+    typeRadios.forEach(r => {
+      r.addEventListener('change', () => {
+        numericFields.style.display = r.value === 'numeric' ? 'block' : 'none';
+      });
+    });
+
+    modal.style.display = 'flex';
+  }
+
+  function editTask(taskId) {
+    showTaskModal(taskId);
+  }
+
+  function saveTask() {
+    const title = document.getElementById('task-input').value.trim();
+    if (!title) {
+      alert('Введите название задачи');
+      return;
+    }
+
+    const type = document.querySelector('input[name="task-type"]:checked').value;
+    let target = null;
+    if (type === 'numeric') {
+      target = parseInt(document.getElementById('task-target').value);
+      if (!target || target <= 0) {
+        alert('Укажите цель (число > 0)');
+        return;
+      }
+    }
+
+    if (window.editingTaskId !== undefined && window.editingTaskId !== null) {
+      const task = state.tasks.find(t => t.id === window.editingTaskId);
+      if (task) {
+        task.title = title;
+        // Тип не меняем
+      }
+    } else {
+      const newTask = {
+        id: state.nextTaskId++,
+        title: title,
+        type: type,
+        target: target,
+        createdAt: new Date().toISOString(),
+        completedAt: null,
+        shops: {}
+      };
+      state.shops.forEach(shop => {
+        newTask.shops[shop] = type === 'numeric' ? 0 : false;
+      });
+      state.tasks.push(newTask);
+    }
+    
+    saveState();
+    hideModal('task-modal');
+    renderTasks();
+  }
+
+  function deleteTask(taskId) {
+    if (!confirm('Переместить задачу в архив?')) return;
+    
+    const index = state.tasks.findIndex(t => t.id === taskId);
+    if (index !== -1) {
+      const task = state.tasks.splice(index, 1)[0];
+      if (!task.completedAt) {
+        task.completedAt = new Date().toISOString();
+      }
+      state.archivedTasks.push(task);
+      saveState();
+      renderTasks();
+      renderArchive();
+    }
+  }
+
+  // === Архив ===
+  function renderArchive() {
+    const list = document.getElementById('archive-list');
+    list.innerHTML = state.archivedTasks.length
+      ? state.archivedTasks.map(task => {
+          let progressText = '';
+          if (task.type === 'binary') {
+            const total = Object.keys(task.shops).length;
+            const done = Object.values(task.shops).filter(v => v).length;
+            progressText = `${done}/${total}`;
+          } else {
+            const done = Object.values(task.shops).reduce((sum, val) => sum + (val || 0), 0);
+            progressText = `${done}/${task.target || 0}`;
+          }
+          return `
+            <div class="archive-card">
+              <h3>${task.title}</h3>
+              <div class="progress">${progressText}</div>
+              <div class="task-date">
+                Создано: ${formatDate(task.createdAt)}<br>
+                Завершено: ${formatDateTime(task.completedAt)}
+              </div>
+              <div class="archive-actions">
+                <button class="btn-restore" onclick="restoreTask(${task.id})">Восстановить</button>
+                <button class="btn-delete" onclick="deleteTaskPermanently(${task.id})">Удалить</button>
+              </div>
+            </div>
+          `;
+        }).join('')
+      : '<p style="text-align:center; color:#666;">Архив пуст</p>';
+  }
+
+  function restoreTask(taskId) {
+    const index = state.archivedTasks.findIndex(t => t.id === taskId);
+    if (index !== -1) {
+      const task = state.archivedTasks.splice(index, 1)[0];
+      // Сбросим completedAt при восстановлении
+      task.completedAt = null;
+      state.tasks.push(task);
+      saveState();
+      renderArchive();
+      renderTasks();
+    }
+  }
+
+  function deleteTaskPermanently(taskId) {
+    if (!confirm('Окончательно удалить задачу?')) return;
+    const index = state.archivedTasks.findIndex(t => t.id === taskId);
+    if (index !== -1) {
+      state.archivedTasks.splice(index, 1);
+      saveState();
+      renderArchive();
+    }
+  }
+
+  // === Салоны ===
+  function renderShops() {
+    const container = document.getElementById('shop-list-container');
+    container.innerHTML = state.shops.map((shop, idx) => `
+      <div class="shop-list-item">
+        <span>${shop}</span>
+        <div>
+          <button style="margin-right:8px; padding:6px 10px; background:#ffc107; border:none; border-radius:4px;"
+                  onclick="editShop(${idx})">✏️</button>
+          <button style="padding:6px 10px; background:#dc3545; color:white; border:none; border-radius:4px;"
+                  onclick="deleteShop(${idx})">🗑️</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function showShopModal(shopName = '', mode = 'add') {
+    document.getElementById('shop-input').value = shopName;
+    document.getElementById('shop-modal-title').textContent = mode === 'add' ? 'Новый салон' : 'Редактировать салон';
+    window.shopEditMode = mode;
+    window.shopEditIndex = mode === 'edit' ? window.shopEditIndex : null;
+    document.getElementById('shop-modal').style.display = 'flex';
+  }
+
+  function editShop(index) {
+    window.shopEditIndex = index;
+    showShopModal(state.shops[index], 'edit');
+  }
+
+  function saveShop() {
+    const name = document.getElementById('shop-input').value.trim();
+    if (!name) {
+      alert('Введите название салона');
+      return;
+    }
+
+    if (window.shopEditMode === 'edit') {
+      state.shops[window.shopEditIndex] = name;
+    } else {
+      if (state.shops.includes(name)) {
+        alert('Такой салон уже существует');
+        return;
+      }
+      state.shops.push(name);
+      state.tasks.forEach(task => {
+        task.shops[name] = task.type === 'numeric' ? 0 : false;
+      });
+      state.archivedTasks.forEach(task => {
+        task.shops[name] = task.type === 'numeric' ? 0 : false;
+      });
+    }
+    
+    saveState();
+    hideModal('shop-modal');
+    renderShops();
+    renderTasks();
+    renderArchive();
+  }
+
+  function deleteShop(index) {
+    const shopName = state.shops[index];
+    if (confirm(`Удалить салон "${shopName}"? Все данные по нему будут потеряны!`)) {
+      state.shops.splice(index, 1);
+      state.tasks.forEach(task => { delete task.shops[shopName]; });
+      state.archivedTasks.forEach(task => { delete task.shops[shopName]; });
+      saveState();
+      renderShops();
+      renderTasks();
+      renderArchive();
+    }
+  }
+
+  // === Вспомогательные функции ===
+  function hideModal(id) {
+    document.getElementById(id).style.display = 'none';
+  }
+
+  // === Инициализация ===
+  document.getElementById('search-tasks').addEventListener('input', renderTasks);
+  renderTasks();
+</script>
+
+</body>
+</html>
